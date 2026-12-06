@@ -111,7 +111,7 @@
   // Play-Knopf: fährt selbst durch Geschichte und Seite, hält bei jedem Text zum Lesen an.
   const btn = document.querySelector('[data-story-play]');
   if (!btn) return;
-  const FPS = 15, READ = 4200, SECTION = 6500;
+  const FPS = 15, READ = 5040, SECTION = 7800; // Lesepausen 20 % länger (06.12.2026)
   let playing = false, raf = 0, holdUntil = 0, held = new Set(), secIdx = -1, secT = 0;
   const label = btn.querySelector('[data-label]');
 
@@ -167,6 +167,33 @@
     else { cancelAnimationFrame(raf); ride = null; hideFilm(); }
   }
   let last = 0, ride = null;
+  // Lesepausen nach der Geschichte: ein Halt je Bildschirm, nie mitten durch eine Karte.
+  // Passt ein Abschnitt nicht auf einen Bildschirm, werden ganze Blöcke zusammengefasst und in die Mitte gestellt.
+  function stops() {
+    const out = [], nav = document.querySelector('.nav'), top = nav ? nav.offsetHeight : 0, air = 8, room = innerHeight - top - 2 * air;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    for (const s of document.querySelectorAll('main > section:not(.story)')) {
+      const els = [...s.querySelectorAll('.section-head, .card, .frame, .faq__item, .wahl__tile, .wahl__felder')];
+      const y0 = s.getBoundingClientRect().top + scrollY;
+      if (s.offsetHeight <= innerHeight + 8 || !els.length) { out.push({ y: y0, els }); continue; }
+      const rows = [];
+      els.map(el => { const r = el.getBoundingClientRect(); return { a: r.top + scrollY, b: r.bottom + scrollY, els: [el] }; })
+        .filter(r => r.b > r.a).sort((p, q) => p.a - q.a)
+        .forEach(r => { const l = rows[rows.length - 1]; if (l && r.a < l.b - 4) { l.b = Math.max(l.b, r.b); l.els.push(...r.els); } else rows.push(r); });
+      const groups = [];
+      rows.forEach(r => { const g = groups[groups.length - 1]; if (g && r.b - g.a <= room) { g.b = r.b; g.els.push(...r.els); } else groups.push(r); });
+      groups.forEach(g => {
+        const h = g.b - g.a, y = g.a - top - air;
+        if (h <= room) out.push({ y: y - (room - h) / 2, els: g.els });
+        else { out.push({ y, els: g.els }); if (h > room + 40) out.push({ y: g.b - innerHeight + air, els: g.els }); }
+      });
+    }
+    return out.map(o => ({ y: Math.round(Math.min(max, Math.max(0, o.y))), els: o.els }));
+  }
+  function focus(list, on) {
+    list.forEach(o => o.els.forEach(el => { el.dataset.lese = 'aus'; }));
+    (on ? [on] : list).forEach(o => o.els.forEach(el => { el.dataset.lese = 'an'; }));
+  }
   function step(now) {
     if (!playing) return;
     const dt = Math.min(64, now - last); last = now;
@@ -202,22 +229,21 @@
       }
     } else {
       // danach Abschnitt für Abschnitt, mit Lesezeit
-      const secs = [...document.querySelectorAll('main > section:not(.story)')];
       if (!ride) {
-        // hohe Abschnitte bekommen je Bildschirm einen Halt
-        const stops = secs.flatMap(s => Array.from({ length: Math.max(1, Math.round(s.offsetHeight / innerHeight)) }, (_, j) => s.offsetTop + j * innerHeight));
-        const next = stops.find(y => y > scrollY + 8);
-        if (next === undefined) { setPlaying(false); return; }
-        ride = { from: scrollY, to: Math.min(next, document.documentElement.scrollHeight - innerHeight), t: now };
+        const list = stops(), next = list.find(o => o.y > scrollY + 8);
+        if (!next) { focus(list); setPlaying(false); return; }
+        // das Neue wird beim Losfahren hell, das Alte erst nach der Ankunft dunkel
+        next.els.forEach(el => { el.dataset.lese = 'an'; });
+        ride = { from: scrollY, to: next.y, t: now, done: () => focus(list, next) };
       }
       const q = Math.min(1, (now - ride.t) / 1500), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
       scrollTo(0, ride.from + (ride.to - ride.from) * e);
-      if (q >= 1) { ride = null; holdUntil = now + SECTION; }
+      if (q >= 1) { ride.done(); ride = null; holdUntil = now + SECTION; }
     }
     raf = requestAnimationFrame(step);
   }
   btn.addEventListener('click', () => {
-    const rest = [...document.querySelectorAll('main > section:not(.story)')].some(s => s.offsetTop > scrollY + 8);
+    const rest = stops().some(o => o.y > scrollY + 8);
     if (!playing && (scrollY >= document.documentElement.scrollHeight - innerHeight - 4 || (scrollY > root.offsetTop + root.offsetHeight && !rest))) { scrollTo(0, 0); held.clear(); }
     if (!playing && progress() < 0.01) held.clear();
     // schon gelesene Kapitel nicht nochmals anhalten (sonst steht der Film nach dem Weiterspielen sekundenlang still)
