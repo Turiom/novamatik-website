@@ -1,0 +1,247 @@
+// Scroll-Geschichte «Die Reise eines Briefes» (Remos Wunsch, 04.12.2026, Vorbild peachweb.io):
+// ein Bildstapel aus den Higgsfield-Szenen läuft beim Scrollen vor und zurück, die Texte der Kapitel blenden ein.
+(function () {
+  const root = document.querySelector('[data-story]');
+  if (!root) return;
+  const canvas = root.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const steps = [...root.querySelectorAll('[data-step]')];
+  const seq = JSON.parse(root.dataset.seq); // [["c1",121],["c2",96],...]
+  // Handy hochkant: eigener, kleiner Bildsatz (nur die sichtbare Mitte) und kein Video (06.12.2026)
+  const phone = matchMedia('(max-width: 767px) and (orientation: portrait)').matches;
+  const base = phone ? 'assets/seq-m/' : 'assets/seq-d/';
+  const files = [];
+  seq.forEach(([p, n]) => { for (let i = 0; i < n; i++) files.push(base + p + '-' + String(i).padStart(4, '0') + '.webp?r=' + (root.dataset.rev || 1)); });
+  const N = files.length;
+  const imgs = new Array(N);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Alle Bilder gepackt vorladen, entpackt (ImageBitmap) nur rund um die aktuelle Stelle:
+  // 511 entpackte Bilder wären rund 3 GB Speicher und das Abspielen stockt (06.12.2026)
+  const BACK = 20, AHEAD = 40;
+  const bmp = new Array(N), busy = new Array(N);
+  let mid = 0;
+  const inWin = i => i >= mid - BACK && i <= mid + AHEAD;
+  function load(i) { return imgs[i] || (imgs[i] = fetch(files[i]).then(r => { if (!r.ok) throw 0; return r.blob(); }).catch(() => { imgs[i] = null; })); }
+  function unpack(i) {
+    if (bmp[i] || busy[i]) return;
+    busy[i] = true;
+    load(i).then(bl => bl && inWin(i) ? createImageBitmap(bl) : null).then(b => {
+      if (!b) return;
+      if (inWin(i)) { bmp[i] = b; if (Math.abs(i - cur) < 2) paint(cur, true); } else b.close();
+    }).catch(() => {}).finally(() => { busy[i] = false; });
+  }
+  function windowTo(i) {
+    mid = i;
+    for (let j = 0; j < N; j++) if (bmp[j] && !inWin(j)) { bmp[j].close(); bmp[j] = null; }
+    for (let d = 0; d <= AHEAD; d++) { if (i + d < N) unpack(i + d); if (d <= BACK && i - d >= 0) unpack(i - d); }
+  }
+
+  let pos = 0, cur = 0, raf2 = 0, filmOn = false;
+  function size() {
+    const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
+    paint(cur, true);
+  }
+  function near(i) {
+    for (let d = 0; d < 60; d++) { if (bmp[i - d]) return i - d; if (bmp[i + d]) return i + d; }
+    return -1;
+  }
+  function cover(b, alpha) {
+    const cw = canvas.width, ch = canvas.height, s = Math.max(cw / b.width, ch / b.height);
+    const w = b.width * s, h = b.height * s;
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(b, (cw - w) / 2, (ch - h) / 2, w, h);
+    ctx.globalAlpha = 1;
+  }
+  let lastKey = '';
+  function paint(x, force) {
+    // zwei Nachbarbilder weich ineinander blenden: wirkt wie ein Film, auch zwischen den Einzelbildern
+    const i = Math.floor(x), f = x - i;
+    const a = bmp[i] ? i : near(i), bIdx = Math.min(N - 1, i + 1);
+    if (a < 0) return;
+    const key = a + ':' + (bmp[bIdx] && a === i ? f.toFixed(2) : '0');
+    if (!force && key === lastKey) return;
+    lastKey = key;
+    ctx.imageSmoothingQuality = 'high';
+    cover(bmp[a], 1);
+    if (a === i && f > 0.02 && bmp[bIdx]) cover(bmp[bIdx], f);
+  }
+  function loop() {
+    // die Anzeige folgt dem Scrollen mit sanfter Verzögerung, so gibt es keine Sprünge
+    cur += (pos - cur) * 0.2;
+    if (Math.abs(pos - cur) < 0.01) cur = pos;
+    paint(cur);
+    raf2 = cur === pos ? 0 : requestAnimationFrame(loop);
+  }
+
+  function progress() {
+    const r = root.getBoundingClientRect(), span = root.offsetHeight - innerHeight;
+    return Math.min(1, Math.max(0, -r.top / Math.max(1, span)));
+  }
+  function tick() {
+    const p = progress();
+    pos = reduce ? 0 : p * (N - 1);
+    const w = Math.round(pos);
+    if (!filmOn) windowTo(w);
+    if (!raf2 && !filmOn) raf2 = requestAnimationFrame(loop);
+    steps.forEach(el => {
+      const a = +el.dataset.from, b = +el.dataset.to;
+      el.classList.toggle('is-on', p >= a && p < b || (b >= 1 && p >= a));
+    });
+    root.style.setProperty('--story-p', p.toFixed(4));
+    root.classList.toggle('is-moving', p > 0.02);
+  }
+
+  // zuerst nur die ersten Bilder; der Rest lädt erst, wenn jemand scrollt, und nie gleichzeitig mit dem Film
+  windowTo(0);
+  let idx = 0;
+  let preOn = false;
+  function pre() {
+    if (!filmOn) { const end = Math.min(N, idx + 8); for (; idx < end; idx++) load(idx); }
+    if (idx < N) setTimeout(pre, filmOn ? 1000 : 120);
+  }
+  addEventListener('scroll', () => { if (!preOn && scrollY > 20) { preOn = true; setTimeout(pre, 600); } }, { passive: true });
+  (function first() { if (bmp[0]) paint(0, true); else setTimeout(first, 50); })();
+
+  addEventListener('scroll', () => requestAnimationFrame(tick), { passive: true });
+  addEventListener('resize', size);
+  size(); tick();
+
+  // Play-Knopf: fährt selbst durch Geschichte und Seite, hält bei jedem Text zum Lesen an.
+  const btn = document.querySelector('[data-story-play]');
+  if (!btn) return;
+  const FPS = 15, READ = 4200, SECTION = 6500;
+  let playing = false, raf = 0, holdUntil = 0, held = new Set(), secIdx = -1, secT = 0;
+  const label = btn.querySelector('[data-label]');
+
+  // Film: je Szene ein Video, als Blob vorgeladen; ohne Film (lädt noch, Fehler) läuft der Bildstapel wie bisher
+  const films = (phone ? '' : root.dataset.film || '').split(' ').filter(Boolean);
+  const off = []; seq.reduce((o, [, n], k) => (off[k] = o, o + n), 0);
+  const vids = films.map(() => null);
+  let scene = -1;
+  function prepare(k) {
+    if (reduce || k >= films.length || vids[k]) return;
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'auto'; v.className = 'story__film'; v.setAttribute('aria-hidden', 'true');
+    vids[k] = v;
+    fetch(films[k]).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(bl => { v.src = URL.createObjectURL(bl); v.load(); canvas.after(v); })
+      .catch(() => { v.dataset.bad = '1'; });
+  }
+  const ready = k => vids[k] && !vids[k].dataset.bad && vids[k].readyState >= 3;
+  function sceneAt(f) { let k = off.length - 1; while (k > 0 && f < off[k]) k--; return k; }
+  function showFilm(k, t, then) {
+    const v = vids[k];
+    scene = k;
+    const go = () => {
+      if (scene !== k) return;
+      vids.forEach((x, j) => x && x.classList.toggle('is-on', j === k));
+      vids.forEach((x, j) => x && j !== k && x.pause());
+      filmOn = true; if (then) then();
+    };
+    if (Math.abs(v.currentTime - t) < 0.03) go();
+    else { v.addEventListener('seeked', go, { once: true }); v.currentTime = t; }
+    prepare(k + 1);
+  }
+  function hideFilm() {
+    if (scene < 0) return;
+    vids.forEach(x => x && x.pause());
+    scene = -1; filmOn = false;
+    tick(); cur = pos;
+    // erst ausblenden, wenn das passende Einzelbild gezeichnet ist, sonst blitzt ein altes Bild auf
+    const t0 = performance.now();
+    (function wait() {
+      if (filmOn) return;
+      if (!bmp[Math.round(pos)] && performance.now() - t0 < 1500) { requestAnimationFrame(wait); return; }
+      paint(cur, true);
+      requestAnimationFrame(() => { if (!filmOn) vids.forEach(x => x && x.classList.remove('is-on')); });
+    })();
+  }
+  if (!reduce && !(navigator.connection && navigator.connection.saveData)) setTimeout(() => prepare(0), 1200);
+
+  function setPlaying(on) {
+    playing = on; btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    label.textContent = on ? 'Pause' : (progress() > 0.01 || scrollY > 10 ? 'Weiter abspielen' : 'Geschichte abspielen');
+    document.documentElement.classList.toggle('is-autoplay', on);
+    if (on) { prepare(sceneAt(pos)); last = performance.now(); raf = requestAnimationFrame(step); }
+    else { cancelAnimationFrame(raf); ride = null; hideFilm(); }
+  }
+  let last = 0, ride = null;
+  function step(now) {
+    if (!playing) return;
+    const dt = Math.min(64, now - last); last = now;
+    const span = root.offsetHeight - innerHeight, top = root.offsetTop;
+    if (now < holdUntil) { if (scene >= 0 && !vids[scene].paused) vids[scene].pause(); raf = requestAnimationFrame(step); return; }
+    if (scrollY < top + span - 2) {
+      // bei jedem Kapiteltext zum Lesen anhalten
+      const p = progress();
+      for (const el of steps) {
+        const k = el.dataset.from;
+        if (+k > 0 && p >= +k + 0.03 && !held.has(k)) { held.add(k); holdUntil = now + READ; raf = requestAnimationFrame(step); return; }
+      }
+      const f = p * (N - 1), k = scene >= 0 ? scene : sceneAt(f);
+      if (ready(k)) {
+        const v = vids[k];
+        if (scene < 0) showFilm(k, Math.min(v.duration - 0.05, (f - off[k]) / FPS), () => v.play().catch(() => {}));
+        else if (filmOn) {
+          const len = seq[k][1];
+          if (v.ended || v.currentTime * FPS >= len - 0.5) {
+            if (k + 1 < seq.length) {
+              if (ready(k + 1)) showFilm(k + 1, 0, () => vids[k + 1].play().catch(() => {}));
+              else if (!vids[k + 1] || vids[k + 1].dataset.bad) { scrollTo(0, top + span * (off[k + 1] + 0.5) / (N - 1)); hideFilm(); }
+            } else { scrollTo(0, top + span); hideFilm(); }
+          } else {
+            if (v.paused) v.play().catch(() => {});
+            scrollTo(0, top + span * Math.min(N - 1, off[k] + v.currentTime * FPS) / (N - 1));
+          }
+        }
+      } else if (scene < 0) {
+        prepare(k);
+        const pxPerFrame = span / Math.max(1, N - 1);
+        scrollTo(0, Math.min(top + span, scrollY + pxPerFrame * FPS * dt / 1000));
+      }
+    } else {
+      // danach Abschnitt für Abschnitt, mit Lesezeit
+      const secs = [...document.querySelectorAll('main > section:not(.story)')];
+      if (!ride) {
+        // hohe Abschnitte bekommen je Bildschirm einen Halt
+        const stops = secs.flatMap(s => Array.from({ length: Math.max(1, Math.round(s.offsetHeight / innerHeight)) }, (_, j) => s.offsetTop + j * innerHeight));
+        const next = stops.find(y => y > scrollY + 8);
+        if (next === undefined) { setPlaying(false); return; }
+        ride = { from: scrollY, to: Math.min(next, document.documentElement.scrollHeight - innerHeight), t: now };
+      }
+      const q = Math.min(1, (now - ride.t) / 1500), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
+      scrollTo(0, ride.from + (ride.to - ride.from) * e);
+      if (q >= 1) { ride = null; holdUntil = now + SECTION; }
+    }
+    raf = requestAnimationFrame(step);
+  }
+  btn.addEventListener('click', () => {
+    const rest = [...document.querySelectorAll('main > section:not(.story)')].some(s => s.offsetTop > scrollY + 8);
+    if (!playing && (scrollY >= document.documentElement.scrollHeight - innerHeight - 4 || (scrollY > root.offsetTop + root.offsetHeight && !rest))) { scrollTo(0, 0); held.clear(); }
+    if (!playing && progress() < 0.01) held.clear();
+    // schon gelesene Kapitel nicht nochmals anhalten (sonst steht der Film nach dem Weiterspielen sekundenlang still)
+    if (!playing) { const p = progress(); steps.forEach(el => { const k = el.dataset.from; if (+k > 0 && p >= +k + 0.03) held.add(k); }); holdUntil = 0; }
+    setPlaying(!playing);
+  });
+  // wer selbst scrollt oder eine Taste drückt, übernimmt
+  ['wheel', 'touchstart', 'keydown'].forEach(ev => addEventListener(ev, e => {
+    if (playing && !(ev === 'keydown' && e.target === btn)) setPlaying(false);
+  }, { passive: true }));
+  setPlaying(false);
+})();
+
+// Faden über die ganze Seite und Auswahlmenü (04.12.2026)
+(function () {
+  const f = document.querySelector('.faden');
+  if (f) {
+    const upd = () => { const h = document.documentElement.scrollHeight - innerHeight; f.style.setProperty('--faden', h > 0 ? (scrollY / h).toFixed(4) : 0); };
+    addEventListener('scroll', upd, { passive: true }); addEventListener('resize', upd); upd();
+  }
+  const btn = document.querySelector('[data-wahl-btn]');
+  document.querySelectorAll('.wahl__tile input').forEach(r => r.addEventListener('change', () => {
+    if (btn && r.checked) btn.textContent = r.dataset.btn;
+    const t = document.getElementById('f-thema');
+    if (t && !t.value && r.value !== 'anderes' && r.value !== 'erstgespraech') t.placeholder = r.closest('label').querySelector('span:last-child').textContent;
+  }));
+})();

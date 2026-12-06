@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="de" data-type="software" data-radius="soft" data-buttons="pill" data-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Novamatik: Automationen und KI für KMU in Solothurn und Bern</title>
+<meta name="description" content="Briefe, Mails und Rechnungen, die sich selbst erledigen, und Websites, die Kunden bringen. Für kleine Betriebe, zu CHF 65 pro Stunde.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Novamatik: Automationen und KI für KMU">
+<meta property="og:description" content="Automationen, Websites und KI im Alltag für kleine Betriebe im Raum Solothurn und Bern.">
+<meta property="og:image" content="https://novamatik.ch/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.svg?v=2" type="image/svg+xml">
+<meta name="theme-color" content="#1c1c1c">
+<link rel="canonical" href="https://novamatik.ch/">
+<meta property="og:url" content="https://novamatik.ch/">
+<meta name="site-kind" content="software">
+<meta name="page-type" content="software">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..700&family=JetBrains+Mono:wght@400..500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/system.css?v=2">
+<link rel="stylesheet" href="assets/ui/cards.css">
+<link rel="stylesheet" href="assets/motion/motion.css">
+<link rel="stylesheet" href="assets/backgrounds/backgrounds.css">
+<link rel="stylesheet" href="assets/layout/layout.css">
+<link rel="stylesheet" href="assets/icons/icon.css">
+<style>
+:root {
+  --p-bg: #1c1c1c; --p-surface: #262626; --p-ink: #f1f1ef; --p-muted: #9a9b96;
+  --p-accent: #8fa68e; --p-accent-ink: #1c1c1c; --p-action: #8fa68e; --p-action-ink: #1c1c1c;
+  --p-inv-bg: #c8c5ba; --p-inv-surface: #bab8ae; --p-inv-ink: #1c1c1c; --p-inv-muted: #454442;
+  --p-inv-accent: #1c1c1c; --p-inv-accent-ink: #c8c5ba; --p-inv-action: #1c1c1c; --p-inv-action-ink: #c8c5ba;
+  --font-display: "Manrope", system-ui, sans-serif;
+  --font-text: "Manrope", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+}
+</style>
+<link rel="stylesheet" href="assets/diagrams/diagram.css">
+<link rel="stylesheet" href="assets/page/story.css?v=26">
+<script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+<script src="assets/backgrounds/backgrounds.js"></script>
+<script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+<link rel="modulepreload" href="assets/moments/moments.js">
+<link rel="modulepreload" href="assets/moments/lib.js">
+<link rel="modulepreload" href="assets/moments/word-highlight/moment.js">
+<link rel="modulepreload" href="assets/moments/liquid-type/moment.js">
+<style>
+  #leistungen .panel { --p-h: 300px; }
+  @media (min-width: 1024px) { #leistungen .panel { --p-h: 330px; } }
+  /* sehr schmale Handys: der Termin-Knopf geht ins Menü, damit die Leiste in den Bildschirm passt */
+  @media (max-width: 379px) { .nav:not(.is-open) .nav__actions { display: none; } .nav:not(.is-open) .nav__toggle { margin-left: auto; } }
+  @media (max-width: 639px) { #leistungen .panel { --p-h: 190px; } }
+  #ablauf .panel--top { height: 220px; overflow: hidden; }
+  #ablauf .panel--top img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* Mini-Website im Websites-Panel (eigene Seite, kein Kit-Fragment) */
+  .site { position: absolute; left: 24px; right: 24px; top: 24px; bottom: -24px; border-radius: 10px; overflow: hidden;
+          background: #f4f3ef; color: #1c1c1c; font-size: 11px; box-shadow: 0 20px 40px -20px rgb(0 0 0 / .5); }
+  .site__bar { display: flex; align-items: center; gap: 6px; padding: 7px 10px; background: #e6e4dd; color: #666; font-size: 10px; }
+  .site__bar i { width: 7px; height: 7px; border-radius: 50%; background: #c9c6bd; }
+  .site__url { margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #f4f3ef; }
+  .site__nav { display: flex; gap: 14px; padding: 10px 16px; font-weight: 600; }
+  .site__nav span:first-child { margin-right: auto; }
+  .site__hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 14px; padding: 8px 16px; }
+  .site__h { font-size: 18px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; }
+  .site__btn { display: inline-block; margin-top: 10px; padding: 6px 12px; border-radius: 999px; background: #2f4a3a; color: #fff; font-weight: 600; }
+  .site__img { border-radius: 8px; min-height: 110px; background: url(assets/img/still-morgen.webp) center/cover; }
+  .site__req { position: absolute; right: 40px; bottom: 40px; padding: 8px 12px; border-radius: 10px; background: #1c1c1c; color: #f1f1ef;
+               font-size: 11px; box-shadow: 0 10px 24px -10px rgb(0 0 0 / .6); }
+  .site__req b { color: var(--p-accent); }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Zum Inhalt</a>
+    <a class="nav__logo" href="#top"><span class="mark" data-mark="nova" aria-hidden="true"></span>Novamatik</a>
+    <nav class="nav__links" aria-label="Hauptnavigation">
+      <div class="nav__item"><a class="nav__link" href="#leistungen">Leistungen</a></div>
+      <div class="nav__item"><a class="nav__link" href="#auswahl">Auswahl</a></div>
+      <div class="nav__item"><a class="nav__link" href="#ablauf">Ablauf</a></div>
+      <div class="nav__item"><a class="nav__link" href="#fragen">Fragen</a></div>
+    </nav>
+    <div class="nav__actions">
+      <a class="btn btn--primary" href="#auswahl">Angebot wählen</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Menü">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+</header>
+
+<button class="story-play" type="button" data-story-play aria-pressed="false">
+  <span class="story-play__icon" aria-hidden="true"><svg class="i-play" viewBox="0 0 12 12"><path d="M3 1.5v9l7.5-4.5z"/></svg><svg class="i-pause" viewBox="0 0 12 12"><path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z"/></svg></span>
+  <span data-label>Geschichte abspielen</span>
+</button>
+<div class="faden" aria-hidden="true"><i></i></div>
+<main id="top">
+  <section class="story" id="reise" data-enter data-story data-film="assets/video/brief-v1-1080.mp4 assets/video/brief-v2-1080.mp4 assets/video/brief-v3-1080.mp4 assets/video/brief-v4-1080.mp4" data-rev="8" data-seq='[["c1",151],["c2",120],["c3",120],["c4",120]]' aria-labelledby="hero-h">
+    <div class="story__stage">
+      <canvas role="img" aria-label="Ein Brief tippt sich am Bildschirm, kommt heraus, geht ins Couvert, reist durch die Leitungen eines Ablaufs und kommt erledigt an."></canvas>
+      <div class="story__steps"><div class="wrap">
+        <div class="story__step is-on" data-step data-from="0" data-to="0.12">
+          <p class="hero__kicker"><span class="dot" aria-hidden="true"></span>Für KMU im Raum Solothurn und Bern</p>
+          <h1 id="hero-h">Automationen und KI für KMU in Solothurn</h1>
+          <p class="hero__lead">Briefe, Mails und Rechnungen erledigen sich selbst, und Ihre Website bringt neue Anfragen. Ich baue es in Ihren Programmen, zu CHF 65 pro Stunde.</p>
+          <div class="btn-row"><a class="btn btn--primary" href="#auswahl">Erstgespräch anfragen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a><a class="btn btn--secondary" href="#leistungen">Leistungen ansehen</a></div>
+        </div>
+        <div class="story__step" data-step data-from="0.14" data-to="0.3">
+          <p class="t-label">Aus der Praxis bei der EPS</p>
+          <h2>Der Brief schreibt sich, bevor jemand tippt</h2>
+          <p>Bei der EPS Energy Plus Solution in Biberist kommen jeden Tag Mails, Belege und Meldungen von Kunden an. Ein Ablauf liest sie, legt sie zum richtigen Auftrag und bereitet die Antwort vor.</p>
+        </div>
+        <div class="story__step" data-step data-from="0.33" data-to="0.52">
+          <p class="t-label">Automationen</p>
+          <h2>Jeder Fall läuft durch feste Prüfungen</h2>
+          <p>Bevor etwas im System gespeichert wird, prüfen zwei unabhängige Kontrollen den Fall. Erst wenn beide einverstanden sind, geht er weiter. Jeder Schritt wird festgehalten.</p>
+        </div>
+        <div class="story__step" data-step data-from="0.56" data-to="0.76">
+          <p class="t-label">KI-Assistenten</p>
+          <h2>Der Assistent ordnet den Morgen</h2>
+          <p>Jeden Morgen geht ein Assistent alle Aufträge und Mails durch und meldet, was heute fällig ist. Was er allein erledigen darf, ist schon erledigt.</p>
+        </div>
+        <div class="story__step" data-step data-from="0.8" data-to="1">
+          <p class="t-label">Für Ihren Betrieb</p>
+          <h2>Und Ihr Team hat Zeit für die Kunden</h2>
+          <p>Was bei der EPS jeden Tag läuft, baue ich auch in Ihren Programmen. Zu CHF 65 pro Stunde, nach Aufwand.</p>
+          <div class="btn-row"><a class="btn btn--primary" href="#auswahl">Angebot wählen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a></div>
+        </div>
+      </div></div>
+      <span class="story__hint" aria-hidden="true">Scrollen Sie, der Brief reist mit</span>
+    </div>
+  </section>
+
+  <section class="section" id="satz" data-moment="word-highlight" data-moment-opts='{"from":1,"to":0.8}' aria-labelledby="satz-h">
+    <div class="wrap">
+      <p class="kapitel" aria-hidden="true">Kapitel 6</p>
+      <h2 id="satz-h" class="t-label">Und bei Ihnen? Automationen für die Büroarbeit</h2>
+      <p class="mo-wh__text">Belege abtippen, Mails sortieren, Offerten nachfassen: Das erledigt ein Programm <strong>in Sekunden</strong>. Sie entscheiden nur noch, was Ihr Wissen braucht, und gewinnen jede Woche Stunden für Ihre Kunden.</p>
+    </div>
+  </section>
+
+  <section class="section" id="leistungen" style="--h: 2" aria-labelledby="leistungen-h">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kapitel">Kapitel 7 · Was Sie von mir bekommen</p>
+        <h2 id="leistungen-h">Vier Leistungen für Ihr Büro. <span class="muted">Von der ersten Frage bis zum Ablauf, der jeden Tag läuft.</span></h2>
+      </div>
+      <div class="grid">
+        <article class="card card--row span-6 m-nolift">
+          <h3>Automationen</h3>
+          <p>Rechnungen, Mails und Belege landen ohne Abtippen im richtigen Programm.</p>
+          <ul class="get" aria-label="Sie bekommen"><li>Ein Ablauf in Ihren eigenen Programmen</li><li>Getestet mit echten und falschen Fällen</li><li>Eine kurze Anleitung für Ihr Team</li></ul>
+          <div class="panel" data-fx="gradient-mesh" data-fx-seed="5" data-fx-palette='{"bg":"#171917","surface":"#222521","ink":"#f1f1ef","muted":"#9a9b96","accent":"#8fa68e"}' data-fx-params='{"speed":0,"calm":0.2,"calmX":0.45,"calmY":0.95,"tint":0.6,"relief":0.35}' style="--calm-k:0%">
+            <div class="stage stage--fade-b"><div class="at-rise fit" style="--ax:32px;--ay:40px;--fit-max:420px">
+              <div class="ui ui-notify" data-ui="notify">
+                <ul class="ui-notify__list" data-notify-list>
+                  <li class="ui-note"><span class="ui-agent ui-note__av" aria-hidden="true"></span><span class="ui-note__text"><span class="ui-note__title">Rechnung von Muster Elektro gebucht<time>jetzt</time></span><span class="ui-note__body">CHF 1'240.50 in der Excel-Liste nachgetragen</span></span><span class="ui-btn ui-btn--sm ui-note__btn">Öffnen</span></li>
+                  <li class="ui-note"><span class="ui-avatar ui-note__av" data-tone="5">SM</span><span class="ui-note__text"><span class="ui-note__title">Mail von Frau Meier zugeordnet<time>4 Min.</time></span><span class="ui-note__body">Auftrag Wartung Heizung, Antwort entworfen</span></span></li>
+                  <li class="ui-note"><span class="ui-note__ico"><svg class="ui-icon" viewBox="0 0 16 16"><path d="m3.5 8.4 2.8 2.8 6.2-6.4"/></svg></span><span class="ui-note__text"><span class="ui-note__title">12 Belege abgelegt<time>12 Min.</time></span><span class="ui-note__body">Ordner Dezember, keiner doppelt</span></span></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row span-6 m-nolift">
+          <h3>Websites</h3>
+          <p>Eine schnelle Seite, die Ihr Angebot zeigt und Anfragen direkt zu Ihnen schickt.</p>
+          <ul class="get" aria-label="Sie bekommen"><li>Eine schnelle Seite mit Ihrem Angebot</li><li>Ein Formular, das direkt bei Ihnen ankommt</li><li>Texte und Bilder fertig eingebaut</li></ul>
+          <div class="panel" style="background: radial-gradient(120% 90% at 70% 10%, #2c342b, #151715 70%)">
+            <div class="site" aria-hidden="true">
+              <div class="site__bar"><i></i><i></i><i></i><span class="site__url">muster-haustechnik.ch</span></div>
+              <div class="site__nav"><span>Muster Haustechnik</span><span>Angebot</span><span>Kontakt</span></div>
+              <div class="site__hero"><div><div class="site__h">Heizung und Sanitär in Biberist</div><span class="site__btn">Termin anfragen</span></div><div class="site__img"></div></div>
+            </div>
+            <div class="site__req"><b>Neue Anfrage</b> · Heizung entkalken</div>
+          </div>
+        </article>
+        <article class="card card--row span-6 m-nolift">
+          <h3>Einstieg in die KI</h3>
+          <p>Ihr Team lernt an den eigenen Dokumenten, was die KI heute schon kann.</p>
+          <ul class="get" aria-label="Sie bekommen"><li>Eine Schulung für Ihr Team</li><li>Übungen an Ihren eigenen Dokumenten</li><li>Klare Regeln, was in die KI darf</li></ul>
+          <div class="panel" data-fx="gradient-mesh" data-fx-seed="14" data-fx-palette='{"bg":"#171917","surface":"#222521","ink":"#f1f1ef","muted":"#9a9b96","accent":"#8fa68e"}' data-fx-params='{"speed":0,"calm":0.15,"calmX":0.4,"calmY":0.95,"tint":0.6,"relief":0.35}' style="--calm-k:0%">
+            <div class="stage stage--fade-b"><div class="at-corner fit" style="--ax:32px;--ay:32px;--fit-max:460px">
+              <div class="ui ui-doc" data-ui="doc">
+                <article class="ui-doc__page">
+                  <div class="ui-doc__label">Offerte Heizungswartung, Entwurf 2</div>
+                  <div class="ui-doc__title">2. Leistungen und Preis</div>
+                  <div class="ui-doc__text">Wir warten Ihre Heizung <mark class="ui-doc__mark is-on">einmal im Jahr</mark> und prüfen dabei Brenner und Abgas.</div>
+                  <div class="ui-doc__text">Der Preis beträgt <mark class="ui-doc__mark" data-kind="Prüfen" data-msg="Die Preisliste 2027 nennt CHF 310." data-where="Preisliste 2027, Seite 2">CHF 290 pro Besuch</mark>, Material nach Aufwand.</div>
+                  <div class="ui-doc__text">Ein Notfall ausserhalb der Wartung wird separat verrechnet.</div>
+                </article>
+                <aside class="ui-doc__note ui-panel is-on" aria-live="polite">
+                  <div class="ui-doc__kind"><span class="ui-doc__dot"></span><span data-doc-kind>Widerspruch</span></div>
+                  <div class="ui-doc__msg" data-doc-msg>Im Vertrag steht halbjährlich, hier einmal im Jahr.</div>
+                  <div class="ui-doc__where" data-doc-where>Wartungsvertrag, Ziffer 3</div>
+                </aside>
+              </div>
+            </div></div>
+          </div>
+        </article>
+        <article class="card card--row span-6 m-nolift">
+          <h3>KI im Betrieb</h3>
+          <p>Sie legen fest, was der Assistent allein darf und was er Ihnen vorlegt.</p>
+          <ul class="get" aria-label="Sie bekommen"><li>Ein Assistent für Mails und Fristen</li><li>Rechte, die Sie selbst festlegen</li><li>Ein Protokoll über alles, was er tut</li></ul>
+          <div class="panel" data-fx="gradient-mesh" data-fx-seed="21" data-fx-palette='{"bg":"#171917","surface":"#222521","ink":"#f1f1ef","muted":"#9a9b96","accent":"#8fa68e"}' data-fx-params='{"speed":0,"calm":0.2,"calmX":0.6,"calmY":0.95,"tint":0.6,"relief":0.35}' style="--calm-k:0%">
+            <div class="stage stage--fade-b"><div class="at-right" style="--ax:32px;--ay:40px">
+              <div class="ui ui-panel ui-toggles" data-ui="toggles">
+                <div class="ui-head">
+                  <svg class="ui-icon ui-toggles__ico" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8 13 4v3.6c0 3-2.1 5.4-5 6.6-2.9-1.2-5-3.6-5-6.6V4z"/><path d="m5.8 8 1.6 1.6 3-3.2"/></svg>
+                  <div class="ui-title">Was der Assistent darf</div>
+                  <span class="ui-spacer"></span>
+                  <div class="ui-meta" data-tg-count>3 von 5 an</div>
+                </div>
+                <ul class="ui-toggles__list">
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Mails ablegen</span><span class="ui-tg__sub">Beim passenden Auftrag</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Mails ablegen"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Antworten entwerfen</span><span class="ui-tg__sub">Sie prüfen und senden</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Antworten entwerfen"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Mails selbst senden</span><span class="ui-tg__sub">Nur wenn Sie es wollen</span></span><button class="ui-switch" type="button" role="switch" aria-checked="false" aria-label="Mails selbst senden"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Fristen melden</span><span class="ui-tg__sub">Drei Tage vorher</span></span><button class="ui-switch is-on" type="button" role="switch" aria-checked="true" aria-label="Fristen melden"><i></i></button></li>
+                  <li class="ui-tg"><span class="ui-tg__text"><span class="ui-tg__label">Rechnungen bezahlen</span><span class="ui-tg__sub">Bleibt bei Ihnen</span></span><button class="ui-switch" type="button" role="switch" aria-checked="false" aria-label="Rechnungen bezahlen"><i></i></button></li>
+                </ul>
+              </div>
+            </div></div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="ablauf" aria-labelledby="ablauf-h">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kapitel">Kapitel 8 · So kommt es zu Ihnen</p>
+        <h2 id="ablauf-h">Ihr Automationsprojekt in drei Schritten</h2>
+      </div>
+      <div class="grid">
+        <article class="card span-4 m-nolift">
+          <div class="panel panel--top"><img src="assets/img/still-morgen.webp" alt="Ein Schreibtisch am Morgen mit Kaffee und einem Stapel Couverts" width="1112" height="834" loading="lazy"></div>
+          <h3>1. Erstgespräch</h3>
+          <p>Sie zeigen, welche Arbeit sich jede Woche wiederholt. Ich sage, was sich automatisieren lässt.</p>
+        </article>
+        <article class="card span-4 m-nolift">
+          <div class="panel panel--top"><img src="assets/img/still-board.webp" alt="Eine Aufgabentafel aus Glas, Karten bekommen ein Häkchen" width="1112" height="834" loading="lazy"></div>
+          <h3>2. Umsetzung</h3>
+          <p>Ich baue den Ablauf in Ihren Programmen und teste ihn mit echten Fällen, auch mit falschen.</p>
+        </article>
+        <article class="card span-4 m-nolift">
+          <div class="panel panel--top"><img src="assets/img/still-netz.webp" alt="Ein Couvert reist durch ein leuchtendes Leitungsnetz" width="1112" height="834" loading="lazy"></div>
+          <h3>3. Betrieb</h3>
+          <p>Der Ablauf läuft täglich. Was er nicht sicher weiss, legt er Ihnen zur Entscheidung vor.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="fragen" aria-labelledby="fragen-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5">
+          <div class="section-head">
+            <p class="kapitel">Kapitel 9 · Was Betriebe fragen</p>
+            <h2 id="fragen-h">Fragen zu Preis und Daten</h2>
+            <p>Was Betriebe vor dem ersten Gespräch wissen wollen.</p>
+          </div>
+          <div class="frame frame--photo" style="aspect-ratio: 3 / 2">
+            <img class="frame__img" src="assets/img/still-brief.webp" alt="Ein Brief auf dem Bildschirm, der sich selbst schreibt" width="1112" height="834" loading="lazy" decoding="async">
+          </div>
+        </div>
+        <div class="faq span-6 start-7">
+          <div class="faq__item"><h3>Was kostet eine Automation?</h3><p>Das hängt vom Ablauf ab. Vor dem Start nenne ich die geschätzten Stunden, und Sie entscheiden.</p></div>
+          <div class="faq__item"><h3>Braucht die Automation Vorkenntnisse?</h3><p>Nein. Sie zeigen mir, wie Sie heute arbeiten. Den Rest übernehme ich.</p></div>
+          <div class="faq__item"><h3>Wo landen die Daten der Automation?</h3><p>Bei KI-Diensten in der Cloud, etwa Claude von Anthropic in den USA. Welche Daten dorthin gehen, legen wir vorher schriftlich fest.</p></div>
+          <div class="faq__item"><h3>Welche Programme brauche ich?</h3><p>Die, die Sie schon haben. Outlook, Excel und PDF genügen für den Anfang.</p></div>
+          <div class="faq__item"><h3>Schickt die KI Mails selbst ab?</h3><p>Nur wenn Sie das wollen. Üblich ist ein Entwurf, den Sie prüfen und selbst senden.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="auswahl" aria-labelledby="auswahl-h">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kapitel">Kapitel 10 · Ihre Wahl</p>
+        <h2 id="auswahl-h">Was darf es für Ihren Betrieb sein?</h2>
+        <p>Wählen Sie, was Sie interessiert. Ich antworte innert eines Arbeitstags per <span style="white-space:nowrap">E-Mail</span>. CHF 65 pro Stunde, nach Aufwand.</p>
+      </div>
+      <form class="form wahl" action="mailto:info@novamatik.ch" method="post" enctype="text/plain" data-endpoint="" data-sent="Ihre Anfrage ist da. Ich antworte per E-Mail." novalidate>
+        <div class="grid grid--top">
+          <fieldset class="wahl__tiles span-7">
+            <legend class="sr-only">Was möchten Sie?</legend>
+              <label class="wahl__tile"><input type="radio" name="wunsch" value="erstgespraech" data-btn="Erstgespräch anfragen" checked><span class="wahl__n">01</span><b>Erstgespräch buchen</b><span>Wir schauen Ihre Abläufe an und klären, was sich lohnt.</span></label>
+              <label class="wahl__tile"><input type="radio" name="wunsch" value="automation" data-btn="Automation anfragen"><span class="wahl__n">02</span><b>Automation</b><span>Ein Ablauf, der Mails, Belege oder Rechnungen selbst erledigt.</span></label>
+              <label class="wahl__tile"><input type="radio" name="wunsch" value="website" data-btn="Website anfragen"><span class="wahl__n">03</span><b>Website</b><span>Eine neue Seite, die Anfragen direkt zu Ihnen bringt.</span></label>
+              <label class="wahl__tile"><input type="radio" name="wunsch" value="ki-einstieg" data-btn="Schulung anfragen"><span class="wahl__n">04</span><b>Einstieg in die KI</b><span>Ihr Team lernt die KI an den eigenen Dokumenten kennen.</span></label>
+              <label class="wahl__tile"><input type="radio" name="wunsch" value="ki-assistent" data-btn="Assistent anfragen"><span class="wahl__n">05</span><b>KI-Assistent im Betrieb</b><span>Ein Assistent, der Mails und Fristen für Sie ordnet.</span></label>
+              <label class="wahl__tile"><input type="radio" name="wunsch" value="anderes" data-btn="Anfrage senden"><span class="wahl__n">06</span><b>Etwas anderes</b><span>Sie beschreiben es in einem Satz, ich melde mich.</span></label>
+          </fieldset>
+          <div class="wahl__felder span-5">
+            <div class="field"><label for="f-name">Name</label>
+              <input id="f-name" name="name" type="text" autocomplete="name" required aria-describedby="f-name-err">
+              <p class="field__error" id="f-name-err" hidden>Schreiben Sie Ihren Namen.</p></div>
+            <div class="field"><label for="f-firma">Betrieb</label>
+              <input id="f-firma" name="betrieb" type="text" autocomplete="organization" aria-describedby="f-firma-err">
+              <p class="field__error" id="f-firma-err" hidden>Schreiben Sie den Namen Ihres Betriebs.</p></div>
+            <div class="field"><label for="f-email">E-Mail</label>
+              <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required aria-describedby="f-email-err">
+              <p class="field__error" id="f-email-err" hidden>Schreiben Sie eine E-Mail-Adresse mit @, etwa name@firma.ch.</p></div>
+            <div class="field"><label for="f-thema">Worum geht es?</label>
+              <input id="f-thema" name="thema" type="text" autocomplete="off" required aria-describedby="f-thema-err">
+              <p class="field__error" id="f-thema-err" hidden>Schreiben Sie in einem Satz, worum es geht.</p></div>
+            <div class="btn-row"><button class="btn btn--primary" type="submit" data-wahl-btn>Erstgespräch anfragen</button></div>
+            <p class="form__status" role="status" data-form-status></p>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+</main>
+
+<footer class="footer closing footer--statement" id="contact" aria-labelledby="close-h">
+  <div class="wrap">
+    <div class="closing__cta close--word">
+      <div class="section-head--split">
+        <div><h2 id="close-h">Sprechen wir über Ihre Abläufe</h2><p class="t-lead">CHF 65 pro Stunde, abgerechnet nach Aufwand. Antwort innert eines Arbeitstags.</p></div>
+        <a class="btn btn--primary" href="#auswahl">Erstgespräch anfragen<svg class="m-arrow" viewBox="0 0 12 12" aria-hidden="true"><path class="m-arrow__stem" d="M1 6h8"/><path class="m-arrow__head" d="M4.5 2.5 8 6l-3.5 3.5"/></svg></a>
+      </div>
+      <p class="close__word mo-lt__type" data-moment="liquid-type" aria-hidden="true">Novamatik</p>
+    </div>
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-6 stack-4">
+          <a class="nav__logo" href="#top"><span class="mark" data-mark="nova" aria-hidden="true"></span>Novamatik</a>
+          <p class="footer__lede">Automationen, Websites und KI für kleine Betriebe im Raum Solothurn und Bern.</p>
+        </div>
+        <div class="span-3 start-7 footer__col"><h3>Angebot</h3><ul><li><a href="#leistungen">Leistungen</a></li><li><a href="#auswahl">Auswahl</a></li></ul></div>
+        <div class="span-3 footer__col"><h3>Ablauf</h3><ul><li><a href="#ablauf">Schritte</a></li><li><a href="#fragen">Fragen</a></li></ul></div>
+      </div>
+      <div class="footer__legal">
+        <span>&copy; 2026 Novamatik · Remo Walliser &nbsp; <a href="datenschutz.html">Datenschutz</a></span>
+        <div class="socials"></div>
+        <a class="credits" href="credits.html">Bildnachweis</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<script type="module" src="assets/system.js"></script>
+<script type="module" src="assets/motion/motion.js"></script>
+<script type="module" src="assets/layout/layout.js"></script>
+<script type="module" src="assets/diagrams/mount.js"></script>
+<script src="assets/page/story.js?v=24" defer></script>
+</body>
+</html>
