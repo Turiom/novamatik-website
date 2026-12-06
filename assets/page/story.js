@@ -111,7 +111,7 @@
   // Play-Knopf: fährt selbst durch Geschichte und Seite, hält bei jedem Text zum Lesen an.
   const btn = document.querySelector('[data-story-play]');
   if (!btn) return;
-  const FPS = 15, READ = 5040, SECTION = 7800; // Lesepausen 20 % länger (06.12.2026)
+  const FPS = 15, READ = 5550, SECTION = 8580; // Lesepausen +20 %, dann +10 % (06.12.2026)
   let playing = false, raf = 0, holdUntil = 0, held = new Set(), secIdx = -1, secT = 0;
   const label = btn.querySelector('[data-label]');
 
@@ -164,16 +164,51 @@
     label.textContent = on ? 'Pause' : (progress() > 0.01 || scrollY > 10 ? 'Weiter abspielen' : 'Geschichte abspielen');
     document.documentElement.classList.toggle('is-autoplay', on);
     if (on) { prepare(sceneAt(pos)); last = performance.now(); raf = requestAnimationFrame(step); }
-    else { cancelAnimationFrame(raf); ride = null; hideFilm(); }
+    else { cancelAnimationFrame(raf); ride = null; readOff(); hideFilm(); }
   }
   let last = 0, ride = null;
+  // Lesezeichen (06.12.2026): In der Lesepause tritt der Film zurück und der Text leuchtet der Reihe nach auf.
+  // Kurze Texte Wort für Wort, lange Abschnitte Zeile für Zeile.
+  function words(el) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [];
+    while (w.nextNode()) if (w.currentNode.data.trim() && !w.currentNode.parentElement.closest('.lw, .btn-row, svg')) nodes.push(w.currentNode);
+    nodes.forEach(n => {
+      const f = document.createDocumentFragment();
+      n.data.split(/(\s+)/).forEach(t => {
+        if (!t.trim()) { f.append(t); return; }
+        const s = document.createElement('span'); s.className = 'lw'; s.textContent = t; f.append(s);
+      });
+      n.replaceWith(f);
+    });
+    return [...el.querySelectorAll('.lw')];
+  }
+  let lit = [];
+  function prime(els) {
+    readOff();
+    const blocks = els.flatMap(el => el.matches('.story__step, .section-head') ? [...el.children].filter(c => c.matches('p, h2'))
+      : el.matches('.card, .faq__item') ? [...el.querySelectorAll(':scope > h3, :scope > p, :scope > .get > li')]
+      : el.matches('.mo-wh__text, .wahl__tile') ? [el] : []);
+    const count = blocks.reduce((n, b) => n + b.textContent.trim().split(/\s+/).length, 0);
+    lit = count <= 48 ? blocks.flatMap(words) : blocks;
+    lit.forEach(u => u.classList.add('is-vor'));
+  }
+  function readOn(ms) {
+    const len = lit.map(u => u.textContent.length + 3), sum = len.reduce((a, b) => a + b, 0);
+    let t = 250;
+    lit.forEach((u, i) => { u.style.setProperty('--lw', Math.round(t) + 'ms'); u.classList.add('is-dran'); t += len[i] / sum * ms * 0.74; });
+  }
+  function readOff() {
+    lit.forEach(u => u.classList.remove('is-vor', 'is-dran')); lit = [];
+    root.classList.remove('is-lesen');
+    steps.forEach(el => { if (el.classList.contains('is-lesen')) el.classList.add('is-gelesen'); el.classList.remove('is-lesen'); });
+  }
   // Lesepausen nach der Geschichte: ein Halt je Bildschirm, nie mitten durch eine Karte.
   // Passt ein Abschnitt nicht auf einen Bildschirm, werden ganze Blöcke zusammengefasst und in die Mitte gestellt.
   function stops() {
     const out = [], nav = document.querySelector('.nav'), top = nav ? nav.offsetHeight : 0, air = 8, room = innerHeight - top - 2 * air;
     const max = document.documentElement.scrollHeight - innerHeight;
     for (const s of document.querySelectorAll('main > section:not(.story)')) {
-      const els = [...s.querySelectorAll('.section-head, .card, .frame, .faq__item, .wahl__tile, .wahl__felder')];
+      const els = [...s.querySelectorAll('.section-head, .card, .frame, .faq__item, .wahl__tile, .wahl__felder, .mo-wh__text')];
       const y0 = s.getBoundingClientRect().top + scrollY;
       if (s.offsetHeight <= innerHeight + 8 || !els.length) { out.push({ y: y0, els }); continue; }
       const rows = [];
@@ -200,11 +235,12 @@
     const span = root.offsetHeight - innerHeight, top = root.offsetTop;
     if (now < holdUntil) { if (scene >= 0 && !vids[scene].paused) vids[scene].pause(); raf = requestAnimationFrame(step); return; }
     if (scrollY < top + span - 2) {
+      if (lit.length) readOff();
       // bei jedem Kapiteltext zum Lesen anhalten
       const p = progress();
       for (const el of steps) {
         const k = el.dataset.from;
-        if (+k > 0 && p >= +k + 0.03 && !held.has(k)) { held.add(k); holdUntil = now + READ; raf = requestAnimationFrame(step); return; }
+        if (+k > 0 && p >= +k + 0.03 && !held.has(k)) { held.add(k); holdUntil = now + READ; prime([el]); root.style.setProperty('--lesezeit', READ + 'ms'); root.classList.add('is-lesen'); el.classList.add('is-lesen'); readOn(READ); raf = requestAnimationFrame(step); return; }
       }
       const f = p * (N - 1), k = scene >= 0 ? scene : sceneAt(f);
       if (ready(k)) {
@@ -234,11 +270,12 @@
         if (!next) { focus(list); setPlaying(false); return; }
         // das Neue wird beim Losfahren hell, das Alte erst nach der Ankunft dunkel
         next.els.forEach(el => { el.dataset.lese = 'an'; });
+        prime(next.els);
         ride = { from: scrollY, to: next.y, t: now, done: () => focus(list, next) };
       }
       const q = Math.min(1, (now - ride.t) / 1500), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
       scrollTo(0, ride.from + (ride.to - ride.from) * e);
-      if (q >= 1) { ride.done(); ride = null; holdUntil = now + SECTION; }
+      if (q >= 1) { ride.done(); ride = null; readOn(SECTION); holdUntil = now + SECTION; }
     }
     raf = requestAnimationFrame(step);
   }
@@ -247,7 +284,7 @@
     if (!playing && (scrollY >= document.documentElement.scrollHeight - innerHeight - 4 || (scrollY > root.offsetTop + root.offsetHeight && !rest))) { scrollTo(0, 0); held.clear(); }
     if (!playing && progress() < 0.01) held.clear();
     // schon gelesene Kapitel nicht nochmals anhalten (sonst steht der Film nach dem Weiterspielen sekundenlang still)
-    if (!playing) { const p = progress(); steps.forEach(el => { const k = el.dataset.from; if (+k > 0 && p >= +k + 0.03) held.add(k); }); holdUntil = 0; }
+    if (!playing) { const p = progress(); steps.forEach(el => { const k = el.dataset.from; if (+k > 0 && p >= +k + 0.03) held.add(k); el.classList.toggle('is-gelesen', held.has(k)); }); holdUntil = 0; }
     setPlaying(!playing);
   });
   // wer selbst scrollt oder eine Taste drückt, übernimmt
