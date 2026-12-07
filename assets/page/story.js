@@ -33,9 +33,38 @@
     for (const g of [4, 2, 1]) for (let d = g; d <= far; d += g) { if (ok(mid + dir * d)) return mid + dir * d; if (d <= BACK && ok(mid - dir * d)) return mid - dir * d; }
     return -1;
   }
+  // Alle Bilder in einer Datei, grobes Raster zuerst: 4 Byte Länge je Bild, dann die Bilder in der Reihenfolge von grid.
+  // Läuft der Film, wird nicht weitergelesen. Klappt es nicht, kommen die Bilder einzeln.
+  let pack = 0; // 0 = noch nicht, 1 = läuft, 2 = fertig, 3 = Fehler
+  async function unpackAll() {
+    pack = 1;
+    try {
+      const r = await fetch('assets/video/bilder-' + (phone ? 'm' : 's') + '.bin?r=' + (root.dataset.rev || 1));
+      if (!r.ok) throw 0;
+      const rd = r.body.getReader();
+      let parts = [], have = 0;
+      const take = async n => {
+        while (have < n) {
+          while (filmOn || wantFilm) await new Promise(f => setTimeout(f, 300));
+          const { done, value } = await rd.read();
+          if (done) throw 0;
+          parts.push(value); have += value.length;
+        }
+        const out = new Uint8Array(n); let o = 0;
+        while (o < n) { const p = parts[0], k = Math.min(p.length, n - o); out.set(p.subarray(0, k), o); o += k; if (k === p.length) parts.shift(); else parts[0] = p.subarray(k); }
+        have -= n;
+        return out;
+      };
+      const len = new Uint32Array((await take(4 * N)).buffer);
+      for (let k = 0; k < N; k++) { const d = await take(len[k]), i = grid[k]; if (!blobs[i]) blobs[i] = new Blob([d], { type: 'image/webp' }); asked[i] = true; if (active < MAX) pump(); }
+      pack = 2;
+    } catch (e) { pack = 3; pump(); }
+  }
   function wish() {
     const ok = i => i >= 0 && i < N && !asked[i];
     if (!moved) { if (ok(mid)) return mid; for (let i = 1; i < 6; i++) if (ok(i)) return i; return -1; }
+    if (!pack) unpackAll();
+    if (pack < 3) return -1;
     while (gi < 33 && asked[grid[gi]]) gi++;
     if (gi < 33 && loads % 2) return grid[gi];
     const i = around(ok, 48);
