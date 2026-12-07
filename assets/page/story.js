@@ -18,34 +18,45 @@
   // Die Leinwand hat immer die feste Grösse der Bilder, das Einpassen macht CSS (07.12.2026)
   if (phone) { canvas.width = 800; canvas.height = 600; } else { canvas.width = weak ? 960 : 1440; canvas.height = weak ? 720 : 1080; }
 
-  // Beim Scrollen laufen kleine Bilder (960 x 720). Höchstens 4 gleichzeitig laden und entpacken, das nächstliegende zuerst.
-  // Ist rundherum alles da, kommt ein grobes Raster über die ganze Geschichte (jedes 16., 8., 4. Bild), damit schnelles Scrollen nie leer läuft.
-  const base = phone ? 'assets/seq-m/' : 'assets/seq-s/', BACK = 10, AHEAD = 24, MAX = 4;
-  const blobs = new Array(N), bmp = new Array(N), busy = new Array(N), bad = new Array(N);
-  const grid = []; [16, 8, 4, 2, 1].forEach(g => { for (let i = 0; i < N; i += g) if (!grid.includes(i)) grid.push(i); });
-  let mid = 0, dir = 1, active = 0, gi = 0, moved = false;
+  // Beim Scrollen laufen kleine Bilder (960 x 720). Laden und Entpacken sind getrennt: bis 16 gleichzeitig laden (der Weg zum Server braucht Zeit),
+  // höchstens 4 gleichzeitig entpacken (das kostet Rechenleistung), das nächstliegende zuerst.
+  // Dazu ein grobes Raster über die ganze Geschichte (jedes 16., 8., 4. Bild), damit schnelles Scrollen nie leer läuft.
+  const base = phone ? 'assets/seq-m/' : 'assets/seq-s/', BACK = 10, AHEAD = 24, MAX = 4, NETZ = 16;
+  const blobs = new Array(N), bmp = new Array(N), busy = new Array(N), asked = new Array(N);
+  const grid = [...new Set([16, 8, 4, 2, 1].flatMap(g => names.map((_, i) => i).filter(i => i % g === 0)))];
+  let mid = 0, dir = 1, active = 0, loads = 0, gi = 0, moved = false;
   let p0 = 0, pos = 0, cur = 0, raf2 = 0, filmOn = false, wantFilm = false;
   const keep = i => i % 16 === 0 || Math.abs(i - mid) <= AHEAD + 8;
-  function pick() {
-    const ok = i => i >= 0 && i < N && !bmp[i] && !busy[i] && !bad[i];
+  // nächstes Bild rund um die aktuelle Stelle: zuerst grob in Laufrichtung, dann die Lücken
+  function around(ok, far) {
     if (ok(mid)) return mid;
-    if (!moved) { for (let i = 1; i < 6; i++) if (ok(i)) return i; return -1; }
-    // zuerst grob in Laufrichtung, dann die Lücken
-    for (const g of [4, 2, 1]) for (let d = g; d <= AHEAD; d += g) { if (ok(mid + dir * d)) return mid + dir * d; if (d <= BACK && ok(mid - dir * d)) return mid - dir * d; }
-    while (gi < N && (blobs[grid[gi]] || busy[grid[gi]] || bad[grid[gi]])) gi++;
+    for (const g of [4, 2, 1]) for (let d = g; d <= far; d += g) { if (ok(mid + dir * d)) return mid + dir * d; if (d <= BACK && ok(mid - dir * d)) return mid - dir * d; }
+    return -1;
+  }
+  function wish() {
+    const ok = i => i >= 0 && i < N && !asked[i];
+    if (!moved) { if (ok(mid)) return mid; for (let i = 1; i < 6; i++) if (ok(i)) return i; return -1; }
+    while (gi < 33 && asked[grid[gi]]) gi++;
+    if (gi < 33 && loads % 2) return grid[gi];
+    const i = around(ok, 48);
+    if (i >= 0) return i;
+    while (gi < N && asked[grid[gi]]) gi++;
     return gi < N ? grid[gi] : -1;
   }
   function pump() {
-    if (filmOn || wantFilm || reduce && active) return;
+    if (filmOn || wantFilm) return;
+    while (loads < NETZ) {
+      const i = wish();
+      if (i < 0) break;
+      asked[i] = true; loads++;
+      fetch(base + names[i]).then(r => { if (!r.ok) throw 0; return r.blob(); }).then(b => { blobs[i] = b; }).catch(() => {}).finally(() => { loads--; pump(); });
+    }
     while (active < MAX) {
-      const i = pick();
-      if (i < 0) return;
-      busy[i] = true; active++;
-      (blobs[i] ? Promise.resolve(blobs[i]) : fetch(base + names[i]).then(r => { if (!r.ok) throw 0; return r.blob(); }))
-        .then(b => { blobs[i] = b; return keep(i) ? createImageBitmap(b) : null; })
-        .then(b => { if (b) { if (keep(i)) { bmp[i] = b; if (Math.abs(i - cur) < 60) paint(cur); } else b.close(); } })
-        .catch(() => { bad[i] = true; })
-        .finally(() => { busy[i] = false; active--; pump(); });
+      const i = around(i => i >= 0 && i < N && blobs[i] && !bmp[i] && !busy[i], AHEAD), j = i >= 0 ? i : grid.slice(0, 32).find(k => blobs[k] && !bmp[k] && !busy[k]);
+      if (j === undefined) break;
+      busy[j] = true; active++;
+      createImageBitmap(blobs[j]).then(b => { if (keep(j)) { bmp[j] = b; if (Math.abs(j - cur) < 60) paint(cur); } else b.close(); })
+        .catch(() => { blobs[j] = null; }).finally(() => { busy[j] = false; active--; pump(); });
     }
   }
   function windowTo(i) {
