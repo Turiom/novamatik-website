@@ -111,7 +111,9 @@
   // Play-Knopf: fährt selbst durch Geschichte und Seite, hält bei jedem Text zum Lesen an.
   const btn = document.querySelector('[data-story-play]');
   if (!btn) return;
-  const FPS = 15, READ = 13800, SECTION = 17500; // Lesepausen +20 %, +10 %, gut +20 %, +3 s (06.12.2026), +4 s (07.12.2026)
+  const FPS = 15;
+  // Lesepause nach Textlänge (Remo 07.12.2026): 1.5 s zum Ankommen, 0.3 s je Wort; ab dem 51. Wort 0.15 s, weil man Karten und Listen überfliegt
+  const readTime = n => Math.max(4000, 1500 + 300 * Math.min(n, 50) + 150 * Math.max(0, n - 50));
   let playing = false, raf = 0, holdUntil = 0, held = new Set(), secIdx = -1, secT = 0;
   const label = btn.querySelector('[data-label]');
 
@@ -191,6 +193,7 @@
     const count = blocks.reduce((n, b) => n + b.textContent.trim().split(/\s+/).length, 0);
     lit = count <= 48 ? blocks.flatMap(words) : blocks;
     lit.forEach(u => u.classList.add('is-vor'));
+    return count;
   }
   function readOn(ms) {
     const len = lit.map(u => u.textContent.length + 3), sum = len.reduce((a, b) => a + b, 0);
@@ -220,10 +223,10 @@
       groups.forEach(g => {
         const h = g.b - g.a, y = g.a - top - air;
         if (h <= room) out.push({ y: y - (room - h) / 2, els: g.els });
-        else { out.push({ y, els: g.els }); if (h > room + 40) out.push({ y: g.b - innerHeight + air, els: g.els }); }
+        else { const two = h > room + 40, part = two ? .5 : 1; out.push({ y, els: g.els, part }); if (two) out.push({ y: g.b - innerHeight + air, els: g.els, part }); }
       });
     }
-    return out.map(o => ({ y: Math.round(Math.min(max, Math.max(0, o.y))), els: o.els }));
+    return out.map(o => ({ y: Math.round(Math.min(max, Math.max(0, o.y))), els: o.els, part: o.part || 1 }));
   }
   function focus(list, on) {
     list.forEach(o => o.els.forEach(el => { el.dataset.lese = 'aus'; }));
@@ -240,7 +243,7 @@
       const p = progress();
       for (const el of steps) {
         const k = el.dataset.from;
-        if (+k > 0 && p >= +k + 0.03 && !held.has(k)) { held.add(k); holdUntil = now + READ; prime([el]); root.style.setProperty('--lesezeit', READ + 'ms'); root.classList.add('is-lesen'); el.classList.add('is-lesen'); readOn(READ); raf = requestAnimationFrame(step); return; }
+        if (+k > 0 && p >= +k + 0.03 && !held.has(k)) { held.add(k); const ms = readTime(prime([el])); holdUntil = now + ms; root.style.setProperty('--lesezeit', ms + 'ms'); root.classList.add('is-lesen'); el.classList.add('is-lesen'); readOn(ms); raf = requestAnimationFrame(step); return; }
       }
       const f = p * (N - 1), k = scene >= 0 ? scene : sceneAt(f);
       if (ready(k)) {
@@ -270,12 +273,12 @@
         if (!next) { focus(list); setPlaying(false); return; }
         // das Neue wird beim Losfahren hell, das Alte erst nach der Ankunft dunkel
         next.els.forEach(el => { el.dataset.lese = 'an'; });
-        prime(next.els);
-        ride = { from: scrollY, to: next.y, t: now, done: () => focus(list, next) };
+        const ms = readTime(prime(next.els) * next.part);
+        ride = { ms, from: scrollY, to: next.y, t: now, done: () => focus(list, next) };
       }
       const q = Math.min(1, (now - ride.t) / 1500), e = q < .5 ? 4 * q * q * q : 1 - Math.pow(-2 * q + 2, 3) / 2;
       scrollTo(0, ride.from + (ride.to - ride.from) * e);
-      if (q >= 1) { ride.done(); ride = null; readOn(SECTION); holdUntil = now + SECTION; }
+      if (q >= 1) { const ms = ride.ms; ride.done(); ride = null; readOn(ms); holdUntil = now + ms; }
     }
     raf = requestAnimationFrame(step);
   }
