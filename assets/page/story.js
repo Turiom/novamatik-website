@@ -37,7 +37,7 @@
     for (let d = 0; d <= AHEAD; d++) { if (i + d < N) unpack(i + d); if (d <= BACK && i - d >= 0) unpack(i - d); }
   }
 
-  let pos = 0, cur = 0, raf2 = 0, filmOn = false;
+  let pos = 0, cur = 0, raf2 = 0, filmOn = false, slow = 0;
   function size() {
     const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
     canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d);
@@ -98,8 +98,8 @@
   let idx = 0;
   let preOn = false;
   function pre() {
-    if (!filmOn) { const end = Math.min(N, idx + 8); for (; idx < end; idx++) load(idx); }
-    if (idx < N) setTimeout(pre, filmOn ? 1000 : 120);
+    if (!filmOn && !slow) { const end = Math.min(N, idx + 8); for (; idx < end; idx++) load(idx); }
+    if (idx < N) setTimeout(pre, filmOn || slow ? 1000 : 120);
   }
   addEventListener('scroll', () => { if (!preOn && scrollY > 20) { preOn = true; setTimeout(pre, 600); } }, { passive: true });
   (function first() { if (bmp[0]) paint(0, true); else setTimeout(first, 50); })();
@@ -139,7 +139,7 @@
       if (scene !== k) return;
       vids.forEach((x, j) => x && x.classList.toggle('is-on', j === k));
       vids.forEach((x, j) => x && j !== k && x.pause());
-      filmOn = true; if (then) then();
+      filmOn = true; slow = 0; if (then) then();
     };
     if (Math.abs(v.currentTime - t) < 0.03) go();
     else { v.addEventListener('seeked', go, { once: true }); v.currentTime = t; }
@@ -166,7 +166,7 @@
     label.textContent = on ? 'Pause' : (progress() > 0.01 || scrollY > 10 ? 'Weiter abspielen' : 'Geschichte abspielen');
     document.documentElement.classList.toggle('is-autoplay', on);
     if (on) { prepare(sceneAt(pos)); last = performance.now(); raf = requestAnimationFrame(step); }
-    else { cancelAnimationFrame(raf); ride = null; readOff(); hideFilm(); }
+    else { cancelAnimationFrame(raf); ride = null; slow = 0; readOff(); hideFilm(); }
   }
   let last = 0, ride = null;
   // Lesezeichen (06.12.2026): In der Lesepause tritt der Film zurück und der Text leuchtet der Reihe nach auf.
@@ -254,7 +254,9 @@
           if (v.ended || v.currentTime * FPS >= len - 0.5) {
             if (k + 1 < seq.length) {
               if (ready(k + 1)) showFilm(k + 1, 0, () => vids[k + 1].play().catch(() => {}));
-              else if (!vids[k + 1] || vids[k + 1].dataset.bad) { scrollTo(0, top + span * (off[k + 1] + 0.5) / (N - 1)); hideFilm(); }
+              // langsames Netz: ist der nächste Film nach 1 s nicht da, laufen die Einzelbilder weiter, statt dass das Bild steht (07.12.2026)
+              else if (!slow) { slow = now; windowTo(off[k + 1]); }
+              else if (!vids[k + 1] || vids[k + 1].dataset.bad || (now - slow > 1000 && bmp.slice(off[k + 1], off[k + 1] + 15).filter(Boolean).length === 15)) { scrollTo(0, top + span * (off[k + 1] + 0.5) / (N - 1)); hideFilm(); }
             } else { scrollTo(0, top + span); hideFilm(); }
           } else {
             if (v.paused) v.play().catch(() => {});
