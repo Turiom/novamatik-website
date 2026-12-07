@@ -111,7 +111,7 @@
   // Play-Knopf: fährt selbst durch Geschichte und Seite, hält bei jedem Text zum Lesen an.
   const btn = document.querySelector('[data-story-play]');
   if (!btn) return;
-  const FPS = 15, READ = 9800, SECTION = 13500; // Lesepausen +20 %, +10 %, gut +20 %, +3 s (06.12.2026)
+  const FPS = 15, READ = 13800, SECTION = 17500; // Lesepausen +20 %, +10 %, gut +20 %, +3 s (06.12.2026), +4 s (07.12.2026)
   let playing = false, raf = 0, holdUntil = 0, held = new Set(), secIdx = -1, secT = 0;
   const label = btn.querySelector('[data-label]');
 
